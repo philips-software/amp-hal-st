@@ -161,8 +161,6 @@ namespace hal
 
     void GpioPinStm::Config(PinConfigType config)
     {
-        really_assert(config != PinConfigType::output); // Use Config(_, startOutputState) for outputs
-
         GpioStm::Instance().ReservePin(port, index);
 
         ReConfig(config);
@@ -170,8 +168,6 @@ namespace hal
 
     void GpioPinStm::Config(PinConfigType config, bool startOutputState)
     {
-        really_assert(config != PinConfigType::input);
-
         GpioStm::Instance().ReservePin(port, index);
 
         ReConfig(config, startOutputState);
@@ -179,6 +175,8 @@ namespace hal
 
     void GpioPinStm::ReConfig(PinConfigType config)
     {
+        really_assert(config != PinConfigType::output); // Use Config(_, startOutputState) for outputs
+
         infra::ReplaceBits(portToGPIOPort[static_cast<uint8_t>(port)]->PUPDR, 2, static_cast<uint8_t>(weakPull), index);
         infra::ReplaceBits(portToGPIOPort[static_cast<uint8_t>(port)]->OTYPER, 1, static_cast<uint16_t>(drive), index);
         infra::ReplaceBits(portToGPIOPort[static_cast<uint8_t>(port)]->OSPEEDR, 2, static_cast<uint8_t>(speed), index);
@@ -189,6 +187,8 @@ namespace hal
 
     void GpioPinStm::ReConfig(PinConfigType config, bool startOutputState)
     {
+        really_assert(config != PinConfigType::input);
+
         infra::ReplaceBits(portToGPIOPort[static_cast<uint8_t>(port)]->PUPDR, 2, static_cast<uint8_t>(weakPull), index);
         infra::ReplaceBits(portToGPIOPort[static_cast<uint8_t>(port)]->OTYPER, 1, static_cast<uint16_t>(drive), index);
         infra::ReplaceBits(portToGPIOPort[static_cast<uint8_t>(port)]->OSPEEDR, 2, static_cast<uint8_t>(speed), index);
