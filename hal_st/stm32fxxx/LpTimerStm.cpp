@@ -7,8 +7,7 @@
 #if defined(HAS_PERIPHERAL_LPTIMER)
 
 // ES0565 2.11.1 / ES0639 2.10.1: clearing LPTIM_CR_ENABLE around an LPTIM interrupt can freeze the interrupt
-#if defined(STM32H562xx) || defined(STM32H563xx) || defined(STM32H573xx) || \
-    defined(STM32H5E4xx) || defined(STM32H5E5xx) || defined(STM32H5F4xx) || defined(STM32H5F5xx)
+#if defined(STM32H5)
 static void ResetLpTimerPeripheral(uint8_t timerIndex)
 {
     switch (timerIndex)
@@ -87,8 +86,7 @@ namespace hal
 
     LowPowerTimerBaseStm::~LowPowerTimerBaseStm()
     {
-#if defined(STM32H562xx) || defined(STM32H563xx) || defined(STM32H573xx) || \
-    defined(STM32H5E4xx) || defined(STM32H5E5xx) || defined(STM32H5F4xx) || defined(STM32H5F5xx)
+#if defined(STM32H5)
         ResetLpTimerPeripheral(timerIndex);
 #else
         peripheralLpTimer[timerIndex]->CR &= ~LPTIM_CR_ENABLE;
@@ -181,8 +179,7 @@ namespace hal
 
     void LowPowerPeriodicTimerWithInterruptStm::Stop()
     {
-#if defined(STM32H562xx) || defined(STM32H563xx) || defined(STM32H573xx) || \
-    defined(STM32H5E4xx) || defined(STM32H5E5xx) || defined(STM32H5F4xx) || defined(STM32H5F5xx)
+#if defined(STM32H5)
         // HAL_LPTIM_Counter_Stop_IT clears ENABLE, so reset instead and restore the configuration
         ResetLpTimerPeripheral(timerIndex);
         auto result = HAL_LPTIM_Init(&handle);
