@@ -29,13 +29,11 @@ namespace hal
 
     UartStmDuplexDma::UartStmDuplexDma(infra::MemoryRange<uint8_t> rxBuffer, hal::DmaStm::TransmitStream& transmitStream, hal::DmaStm::ReceiveStream& receiveStream, uint8_t oneBasedIndex, const GpioPins& pins, const Config& config)
         : UartStmDuplexDma{ rxBuffer, transmitStream, receiveStream, oneBasedIndex, GpioOwners{ GpioPinStmOwner{ pins.tx }, GpioPinStmOwner{ pins.rx } }, config }
-    {
-    }
+    {}
 
     UartStmDuplexDma::UartStmDuplexDma(infra::MemoryRange<uint8_t> rxBuffer, hal::DmaStm::TransmitStream& transmitStream, hal::DmaStm::ReceiveStream& receiveStream, uint8_t oneBasedIndex, const GpioPinsFlowCtrl& pins, const Config& config)
         : UartStmDuplexDma{ rxBuffer, transmitStream, receiveStream, oneBasedIndex, GpioOwnersFlowCtrl{ GpioPinStmOwner{ pins.tx }, GpioPinStmOwner{ pins.rx }, GpioPinStmOwner{ pins.rts }, GpioPinStmOwner{ pins.cts } }, config }
-    {
-    }
+    {}
 
     UartStmDuplexDma::UartStmDuplexDma(infra::MemoryRange<uint8_t> rxBuffer, hal::DmaStm::TransmitStream& transmitStream, hal::DmaStm::ReceiveStream& receiveStream, uint8_t oneBasedIndex, GpioOwners&& gpioOwners, const Config& config)
         : UartStmDma(transmitStream, oneBasedIndex, std::move(gpioOwners), config)
@@ -47,7 +45,8 @@ namespace hal
             [this]
             {
                 FullReceiveComplete();
-            } }
+            },
+            config.priority }
     {
         uartArray[uartIndex]->CR3 |= USART_CR3_DMAT | USART_CR3_DMAR;
     }
@@ -62,7 +61,8 @@ namespace hal
             [this]
             {
                 FullReceiveComplete();
-            } }
+            },
+            config.priority }
     {
         uartArray[uartIndex]->CR3 |= USART_CR3_DMAT | USART_CR3_DMAR;
     }

@@ -6,6 +6,52 @@
 
 #if defined(HAS_PERIPHERAL_LPTIMER)
 
+// ES0565 2.11.1 / ES0639 2.10.1: clearing LPTIM_CR_ENABLE around an LPTIM interrupt can freeze the interrupt
+#if defined(STM32H5)
+static void ResetLpTimerPeripheral(uint8_t timerIndex)
+{
+    switch (timerIndex)
+    {
+#if defined(__HAL_RCC_LPTIM1_FORCE_RESET)
+        case 0:
+            __HAL_RCC_LPTIM1_FORCE_RESET();
+            __HAL_RCC_LPTIM1_RELEASE_RESET();
+            break;
+#endif
+#if defined(__HAL_RCC_LPTIM2_FORCE_RESET)
+        case 1:
+            __HAL_RCC_LPTIM2_FORCE_RESET();
+            __HAL_RCC_LPTIM2_RELEASE_RESET();
+            break;
+#endif
+#if defined(__HAL_RCC_LPTIM3_FORCE_RESET)
+        case 2:
+            __HAL_RCC_LPTIM3_FORCE_RESET();
+            __HAL_RCC_LPTIM3_RELEASE_RESET();
+            break;
+#endif
+#if defined(__HAL_RCC_LPTIM4_FORCE_RESET)
+        case 3:
+            __HAL_RCC_LPTIM4_FORCE_RESET();
+            __HAL_RCC_LPTIM4_RELEASE_RESET();
+            break;
+#endif
+#if defined(__HAL_RCC_LPTIM5_FORCE_RESET)
+        case 4:
+            __HAL_RCC_LPTIM5_FORCE_RESET();
+            __HAL_RCC_LPTIM5_RELEASE_RESET();
+            break;
+#endif
+#if defined(__HAL_RCC_LPTIM6_FORCE_RESET)
+        case 5:
+            __HAL_RCC_LPTIM6_FORCE_RESET();
+            __HAL_RCC_LPTIM6_RELEASE_RESET();
+            break;
+#endif
+    }
+}
+#endif
+
 namespace hal
 {
     LowPowerTimerBaseStm::LowPowerTimerBaseStm(uint8_t oneBasedIndex, Timing timing)
@@ -40,7 +86,11 @@ namespace hal
 
     LowPowerTimerBaseStm::~LowPowerTimerBaseStm()
     {
+#if defined(STM32H5)
+        ResetLpTimerPeripheral(timerIndex);
+#else
         peripheralLpTimer[timerIndex]->CR &= ~LPTIM_CR_ENABLE;
+#endif
         DisableClockLpTimer(timerIndex);
     }
 
@@ -129,7 +179,13 @@ namespace hal
 
     void LowPowerPeriodicTimerWithInterruptStm::Stop()
     {
+#if defined(STM32H5)
+        // HAL_LPTIM_Counter_Stop_IT clears ENABLE, so reset instead and restore the configuration
+        ResetLpTimerPeripheral(timerIndex);
+        auto result = HAL_LPTIM_Init(&handle);
+#else
         auto result = HAL_LPTIM_Counter_Stop_IT(&handle);
+#endif
         assert(result == HAL_OK);
     }
 
