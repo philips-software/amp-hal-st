@@ -41,7 +41,8 @@ extern "C"
             "b DefaultHandlerImpl   \n");
     }
 
-    [[gnu::weak]] void DefaultHandlerImpl(const uint32_t* stack, uint32_t lr)
+    // Only the assembly of Default_Handler_Forwarded refers to DefaultHandlerImpl, so link-time optimization must keep it
+    [[gnu::weak]] [[gnu::used]] void DefaultHandlerImpl(const uint32_t* stack, uint32_t lr)
     {
         hal::interruptContext = { stack, lr };
         hal::InterruptTable::Instance().Invoke(hal::ActiveInterrupt());
