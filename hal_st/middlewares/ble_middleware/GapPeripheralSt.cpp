@@ -21,15 +21,16 @@ namespace hal
 
     services::GapAddress GapPeripheralSt::GetAddress() const
     {
-        services::GapAddress address;
-        /* Use last peer addres to get current RPA */
-        [[maybe_unused]] auto status = hci_le_read_local_resolvable_address(static_cast<uint8_t>(connectionContext.peerAddressType), connectionContext.peerAddress.data(), address.address.data());
+        if (!IsPrivacyEnabled())
+            return GetIdentityAddress();
 
-        address.type = services::GapDeviceAddressType::randomAddress;
+        if (state == services::GapState::advertising)
+            return ReadLocalResolvablePrivateAddress();
 
-        assert(status == BLE_STATUS_SUCCESS);
+        if (lastAdvertisingAddress.has_value())
+            return lastAdvertisingAddress.value();
 
-        return address;
+        return GetIdentityAddress();
     }
 
     services::GapAddress GapPeripheralSt::GetIdentityAddress() const
@@ -87,6 +88,9 @@ namespace hal
 
     void GapPeripheralSt::UpdateState(services::GapState newState)
     {
+        if (state == services::GapState::advertising && IsPrivacyEnabled())
+            lastAdvertisingAddress = ReadLocalResolvablePrivateAddress();
+
         state = newState;
         infra::EventDispatcher::Instance().Schedule([this]()
             {
@@ -171,15 +175,15 @@ namespace hal
         {
             aci_gap_add_devices_to_resolving_list(1, &dummyPeer, 1);
 
-            std::copy(std::begin(dummyPeer.Peer_Identity_Address), std::end(dummyPeer.Peer_Identity_Address), connectionContext.peerAddress.begin());
-            connectionContext.peerAddressType = static_cast<services::GapDeviceAddressType>(dummyPeer.Peer_Identity_Address_Type);
+            std::copy(std::begin(dummyPeer.Peer_Identity_Address), std::end(dummyPeer.Peer_Identity_Address), advertisingPeer.address.begin());
+            advertisingPeer.type = static_cast<services::GapDeviceAddressType>(dummyPeer.Peer_Identity_Address_Type);
         }
         else
         {
             aci_gap_add_devices_to_resolving_list(numberOfBondedAddress, reinterpret_cast<const Whitelist_Identity_Entry_t*>(bondedDevices.begin()), 1);
 
-            std::copy(std::begin(bondedDevices[numberOfBondedAddress - 1].Address), std::end(bondedDevices[numberOfBondedAddress - 1].Address), connectionContext.peerAddress.begin());
-            connectionContext.peerAddressType = static_cast<services::GapDeviceAddressType>(bondedDevices[numberOfBondedAddress - 1].Address_Type);
+            std::copy(std::begin(bondedDevices[numberOfBondedAddress - 1].Address), std::end(bondedDevices[numberOfBondedAddress - 1].Address), advertisingPeer.address.begin());
+            advertisingPeer.type = static_cast<services::GapDeviceAddressType>(bondedDevices[numberOfBondedAddress - 1].Address_Type);
 
             for (uint8_t i = 0; i < numberOfBondedAddress; i++)
                 hci_le_set_privacy_mode(bondedDevices[i].Address_Type, bondedDevices[i].Address, HCI_PRIV_MODE_DEVICE);
@@ -203,6 +207,20 @@ namespace hal
         GapSt::HandleHciLeEnhancedConnectionCompleteEvent(event);
 
         UpdateState(services::GapState::connected);
+    }
+
+    bool GapPeripheralSt::IsPrivacyEnabled() const
+    {
+        return ownAddressType == GAP_RESOLVABLE_PRIVATE_ADDR;
+    }
+
+    services::GapAddress GapPeripheralSt::ReadLocalResolvablePrivateAddress() const
+    {
+        services::GapAddress address{ {}, services::GapDeviceAddressType::randomAddress };
+        auto status = hci_le_read_local_resolvable_address(static_cast<uint8_t>(advertisingPeer.type), advertisingPeer.address.data(), address.address.data());
+        really_assert_with_msg(status == BLE_STATUS_SUCCESS, "hci_le_read_local_resolvable_address: %d", status);
+
+        return address;
     }
 
     void GapPeripheralSt::Initialize(const Configuration& configuration)
