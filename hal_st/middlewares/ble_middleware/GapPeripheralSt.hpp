@@ -14,7 +14,7 @@ namespace hal
         GapPeripheralSt(hal::HciEventSource& hciEventSource, const Configuration& configuration);
 
         // Implementation of GapPeripheral
-        services::GapAddress GetAddress() const override;
+        services::GapAddress GetAdvertisingAddress() const override;
         services::GapAddress GetIdentityAddress() const override;
         void SetIdentityAddress(services::GapAddress address) override;
         void SetAdvertisementData(infra::ConstByteRange data) override;

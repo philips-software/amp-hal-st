@@ -19,7 +19,7 @@ namespace hal
         Initialize(configuration);
     }
 
-    services::GapAddress GapPeripheralSt::GetAddress() const
+    services::GapAddress GapPeripheralSt::GetAdvertisingAddress() const
     {
         if (!IsPrivacyEnabled())
             return GetIdentityAddress();
