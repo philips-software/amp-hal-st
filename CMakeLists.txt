@@ -26,7 +26,7 @@ if (HALST_STANDALONE)
     FetchContent_Declare(
         emil
         GIT_REPOSITORY https://github.com/philips-software/amp-embedded-infra-lib.git
-        GIT_TAG        e866f35b4bb49275bca4d8ad67a9069016465450 # unreleased
+        GIT_TAG        7550c0d50b1b810410eae4cb0cdfecce2c483d27 # unreleased
     )
     FetchContent_MakeAvailable(emil)
 
