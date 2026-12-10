@@ -3,7 +3,6 @@
 
 #include "hal_st/middlewares/ble_middleware/GapSt.hpp"
 #include "infra/util/BoundedVector.hpp"
-#include <optional>
 
 namespace hal
 {
@@ -49,7 +48,7 @@ namespace hal
         services::GapState state = services::GapState::standby;
         bool allowPairing = true;
         services::GapAddress advertisingPeer{};
-        std::optional<services::GapAddress> lastAdvertisingAddress;
+        services::GapAddress connectionAddress{};
 
         infra::BoundedVector<uint8_t>::WithMaxSize<maxAdvertisementDataSize> advertisementData;
         infra::BoundedVector<uint8_t>::WithMaxSize<maxScanResponseDataSize> scanResponseData;
