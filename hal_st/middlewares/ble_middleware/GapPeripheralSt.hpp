@@ -2,7 +2,6 @@
 #define HAL_ST_GAP_PERIPHERAL_ST_HPP
 
 #include "hal_st/middlewares/ble_middleware/GapSt.hpp"
-
 #include "infra/util/BoundedVector.hpp"
 
 namespace hal
@@ -30,7 +29,6 @@ namespace hal
         // Implementation of GapPairing
         void AllowPairing(bool allow) override;
 
-
     protected:
         // Implementation of GapSt
         services::GapState DetermineCurrentState() const override;
@@ -43,10 +41,14 @@ namespace hal
         void UpdateResolvingList();
         void ClearResolvingList();
         void Initialize(const Configuration& configuration);
+        bool IsPrivacyEnabled() const;
+        services::GapAddress ReadLocalResolvablePrivateAddress() const;
 
     private:
         services::GapState state = services::GapState::standby;
         bool allowPairing = true;
+        services::GapAddress advertisingPeer{};
+        services::GapAddress connectionAddress{};
 
         infra::BoundedVector<uint8_t>::WithMaxSize<maxAdvertisementDataSize> advertisementData;
         infra::BoundedVector<uint8_t>::WithMaxSize<maxScanResponseDataSize> scanResponseData;
