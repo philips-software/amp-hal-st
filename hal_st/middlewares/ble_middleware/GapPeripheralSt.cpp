@@ -27,8 +27,8 @@ namespace hal
         if (state == services::GapState::advertising)
             return ReadLocalResolvablePrivateAddress();
 
-        if (lastAdvertisingAddress.has_value())
-            return lastAdvertisingAddress.value();
+        if (state == services::GapState::connected)
+            return connectionAddress;
 
         return GetIdentityAddress();
     }
@@ -88,8 +88,8 @@ namespace hal
 
     void GapPeripheralSt::UpdateState(services::GapState newState)
     {
-        if (state == services::GapState::advertising && IsPrivacyEnabled())
-            lastAdvertisingAddress = ReadLocalResolvablePrivateAddress();
+        if (newState == services::GapState::connected && IsPrivacyEnabled())
+            connectionAddress = ReadLocalResolvablePrivateAddress();
 
         state = newState;
         infra::EventDispatcher::Instance().Schedule([this]()
