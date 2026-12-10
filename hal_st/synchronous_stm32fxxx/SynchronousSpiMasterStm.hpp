@@ -42,6 +42,7 @@ namespace hal
         infra::ByteRange receiveData;
         bool sending;
         bool receiving;
+        bool receivePending = false;
         uint32_t dummyToSend = 0;
         uint32_t dummyToReceive = 0;
     };
