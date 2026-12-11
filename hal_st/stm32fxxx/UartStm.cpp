@@ -14,20 +14,20 @@
 
 namespace hal
 {
-    UartStm::UartStm(uint8_t oneBasedIndex, GpioPinStm& tx, GpioPinStm& rx, const Config& config)
+    [[deprecated]] UartStm::UartStm(uint8_t oneBasedIndex, GpioPinStm& tx, GpioPinStm& rx, const Config& config)
         : UartStm{ oneBasedIndex, GpioPins{ tx, rx }, config }
     {}
 
-    UartStm::UartStm(uint8_t oneBasedIndex, GpioPinStm& tx, GpioPinStm& rx, GpioPinStm& rts, GpioPinStm& cts, const Config& config)
+    [[deprecated]] UartStm::UartStm(uint8_t oneBasedIndex, GpioPinStm& tx, GpioPinStm& rx, GpioPinStm& rts, GpioPinStm& cts, const Config& config)
         : UartStm{ oneBasedIndex, GpioPinsFlowCtrl{ tx, rx, rts, cts }, config }
     {}
 
     UartStm::UartStm(uint8_t oneBasedIndex, const GpioPins& pins, const Config& config)
-        : UartStm{ oneBasedIndex, GpioOwnersFlowCtrl{ GpioPinStmOwner{ pins.tx }, GpioPinStmOwner{ pins.rx }, GpioPinStmOwner{ dummyPinStm }, GpioPinStmOwner{ dummyPinStm } }, config, false }
+        : UartStm{ oneBasedIndex, GpioPinsFlowCtrl{ pins.tx, pins.rx, dummyPinStm, dummyPinStm }, config, false }
     {}
 
     UartStm::UartStm(uint8_t oneBasedIndex, const GpioPinsFlowCtrl& pins, const Config& config)
-        : UartStm{ oneBasedIndex, GpioOwnersFlowCtrl{ GpioPinStmOwner{ pins.tx }, GpioPinStmOwner{ pins.rx }, GpioPinStmOwner{ pins.rts }, GpioPinStmOwner{ pins.cts } }, config, true }
+        : UartStm{ oneBasedIndex, pins, config, true }
     {}
 
     UartStm::UartStm(uint8_t oneBasedIndex, GpioOwners&& gpioOwners, const Config& config)
@@ -37,6 +37,21 @@ namespace hal
     UartStm::UartStm(uint8_t oneBasedIndex, GpioOwnersFlowCtrl&& gpioOwnersFlowCtrl, const Config& config)
         : UartStm{ oneBasedIndex, std::move(gpioOwnersFlowCtrl), config, true }
     {}
+
+    UartStm::UartStm(uint8_t oneBasedIndex, const GpioPinsFlowCtrl& gpioPinsFlowCtrl, const Config& config, bool hasFlowControl)
+        : uartIndex{ static_cast<uint8_t>(oneBasedIndex - 1) }
+        , uartArray{ peripheralUart }
+        , uartTx{ gpioPinsFlowCtrl.tx, PinConfigTypeStm::uartTx, oneBasedIndex }
+        , uartRx{ gpioPinsFlowCtrl.rx, PinConfigTypeStm::uartRx, oneBasedIndex }
+        , uartRts{ gpioPinsFlowCtrl.rts, PinConfigTypeStm::uartRts, oneBasedIndex }
+        , uartCts{ gpioPinsFlowCtrl.cts, PinConfigTypeStm::uartCts, oneBasedIndex }
+        , uartIrqArray{ peripheralUartIrq }
+    {
+        really_assert(oneBasedIndex != 0); // first element is 1 in oneBasedIndex
+        EnableClockUart(uartIndex);
+        UartStmHalInit(config, hasFlowControl);
+        RegisterInterrupt(config);
+    }
 
     UartStm::UartStm(uint8_t oneBasedIndex, GpioOwnersFlowCtrl&& gpioOwnersFlowCtrl, const Config& config, bool hasFlowControl)
         : uartIndex{ static_cast<uint8_t>(oneBasedIndex - 1) }
@@ -54,20 +69,20 @@ namespace hal
     }
 
 #if defined(HAS_PERIPHERAL_LPUART)
-    UartStm::UartStm(uint8_t oneBasedIndex, GpioPinStm& tx, GpioPinStm& rx, LpUart lpUart, const Config& config)
+    [[deprecated]] UartStm::UartStm(uint8_t oneBasedIndex, GpioPinStm& tx, GpioPinStm& rx, LpUart lpUart, const Config& config)
         : UartStm{ oneBasedIndex, GpioPins{ tx, rx }, lpUart, config }
     {}
 
-    UartStm::UartStm(uint8_t oneBasedIndex, GpioPinStm& tx, GpioPinStm& rx, GpioPinStm& rts, GpioPinStm& cts, LpUart lpUart, const Config& config)
+    [[deprecated]] UartStm::UartStm(uint8_t oneBasedIndex, GpioPinStm& tx, GpioPinStm& rx, GpioPinStm& rts, GpioPinStm& cts, LpUart lpUart, const Config& config)
         : UartStm{ oneBasedIndex, GpioPinsFlowCtrl{ tx, rx, rts, cts }, lpUart, config }
     {}
 
     UartStm::UartStm(uint8_t oneBasedIndex, const GpioPins& pins, LpUart lpUart, const Config& config)
-        : UartStm(oneBasedIndex, GpioOwnersFlowCtrl{ GpioPinStmOwner{ pins.tx }, GpioPinStmOwner{ pins.rx }, GpioPinStmOwner{ dummyPinStm }, GpioPinStmOwner{ dummyPinStm } }, lpUart, config, false)
+        : UartStm(oneBasedIndex, GpioPinsFlowCtrl{ pins.tx, pins.rx, dummyPinStm, dummyPinStm }, lpUart, config, false)
     {}
 
     UartStm::UartStm(uint8_t oneBasedIndex, const GpioPinsFlowCtrl& pins, LpUart lpUart, const Config& config)
-        : UartStm(oneBasedIndex, GpioOwnersFlowCtrl{ GpioPinStmOwner{ pins.tx }, GpioPinStmOwner{ pins.rx }, GpioPinStmOwner{ pins.rts }, GpioPinStmOwner{ pins.cts } }, lpUart, config, true)
+        : UartStm(oneBasedIndex, pins, lpUart, config, true)
     {}
 
     UartStm::UartStm(uint8_t oneBasedIndex, GpioOwners&& gpioOwners, LpUart lpUart, const Config& config)
@@ -78,13 +93,29 @@ namespace hal
         : UartStm(oneBasedIndex, std::move(gpioOwnersFlowCtrl), lpUart, config, true)
     {}
 
+    UartStm::UartStm(uint8_t oneBasedIndex, const GpioPinsFlowCtrl& gpioPinsFlowCtrl, LpUart lpUart, const Config& config, bool hasFlowControl)
+        : uartIndex{ static_cast<uint8_t>(oneBasedIndex - 1) }
+        , uartArray{ peripheralLpuart }
+        , uartTx{ gpioPinsFlowCtrl.tx, PinConfigTypeStm::lpuartTx, oneBasedIndex }
+        , uartRx{ gpioPinsFlowCtrl.rx, PinConfigTypeStm::lpuartRx, oneBasedIndex }
+        , uartRts{ gpioPinsFlowCtrl.rts, PinConfigTypeStm::lpuartRts, oneBasedIndex }
+        , uartCts{ gpioPinsFlowCtrl.cts, PinConfigTypeStm::lpuartCts, oneBasedIndex }
+        , isLpUart{ true }
+        , uartIrqArray{ peripheralLpuartIrq }
+    {
+        really_assert(oneBasedIndex != 0); // first element is 1 in oneBasedIndex
+        EnableClockLpuart(uartIndex);
+        UartStmHalInit(config, hasFlowControl);
+        RegisterInterrupt(config);
+    }
+
     UartStm::UartStm(uint8_t oneBasedIndex, GpioOwnersFlowCtrl&& gpioOwnersFlowCtrl, LpUart lpUart, const Config& config, bool hasFlowControl)
         : uartIndex{ static_cast<uint8_t>(oneBasedIndex - 1) }
         , uartArray{ peripheralLpuart }
-        , uartTx{ std::move(gpioOwnersFlowCtrl.txOwner), PinConfigTypeStm::uartTx, oneBasedIndex }
-        , uartRx{ std::move(gpioOwnersFlowCtrl.rxOwner), PinConfigTypeStm::uartRx, oneBasedIndex }
-        , uartRts{ std::move(gpioOwnersFlowCtrl.rtsOwner), PinConfigTypeStm::uartRts, oneBasedIndex }
-        , uartCts{ std::move(gpioOwnersFlowCtrl.ctsOwner), PinConfigTypeStm::uartCts, oneBasedIndex }
+        , uartTx{ std::move(gpioOwnersFlowCtrl.txOwner), PinConfigTypeStm::lpuartTx, oneBasedIndex }
+        , uartRx{ std::move(gpioOwnersFlowCtrl.rxOwner), PinConfigTypeStm::lpuartRx, oneBasedIndex }
+        , uartRts{ std::move(gpioOwnersFlowCtrl.rtsOwner), PinConfigTypeStm::lpuartRts, oneBasedIndex }
+        , uartCts{ std::move(gpioOwnersFlowCtrl.ctsOwner), PinConfigTypeStm::lpuartCts, oneBasedIndex }
         , isLpUart{ true }
         , uartIrqArray{ peripheralLpuartIrq }
     {

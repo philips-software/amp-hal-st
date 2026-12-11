@@ -85,8 +85,10 @@ namespace hal
 #endif
 
     private:
+        UartStm(uint8_t oneBasedIndex, const GpioPinsFlowCtrl& gpioPinsFlowCtrl, const Config& config, bool hasFlowControl);
         UartStm(uint8_t oneBasedIndex, GpioOwnersFlowCtrl&& gpioOwnersFlowCtrl, const Config& config, bool hasFlowControl);
 #if defined(HAS_PERIPHERAL_LPUART)
+        UartStm(uint8_t oneBasedIndex, const GpioPinsFlowCtrl& gpioPinsFlowCtrl, LpUart lpUart, const Config& config, bool hasFlowControl);
         UartStm(uint8_t oneBasedIndex, GpioOwnersFlowCtrl&& gpioOwnersFlowCtrl, LpUart lpUart, const Config& config, bool hasFlowControl);
 #endif
 
