@@ -1,5 +1,6 @@
 #include "hal_st/stm32fxxx/LpTimerPwmStm.hpp"
 #include "hal_st/stm32fxxx/GpioStm.hpp"
+#include "infra/util/ReallyAssert.hpp"
 #include <array>
 #include <cstdint>
 
@@ -35,10 +36,35 @@ namespace
         &LPTIM_TypeDef::CCR2,
     };
 
+    constexpr std::array compareOkFlags{
+        LPTIM_FLAG_CMP1OK,
+        LPTIM_FLAG_CMP2OK,
+    };
+
     volatile std::uint32_t* GetCCRegister(LPTIM_TypeDef* tim, std::size_t index)
     {
         assert(index < ccr.size());
         return &(tim->*ccr[index]);
+    }
+
+    uint32_t GetCompareOkFlag(std::size_t index)
+    {
+        assert(index < compareOkFlags.size());
+        return compareOkFlags[index];
+    }
+
+    // ARR/CCRx must not be rewritten before the previous write reached the kernel clock domain
+    void WriteSynchronized(LPTIM_HandleTypeDef& handle, volatile uint32_t& reg, uint32_t okFlag, uint32_t value)
+    {
+        really_assert(LL_LPTIM_IsEnabled(handle.Instance));
+
+        if (reg == value)
+            return;
+
+        __HAL_LPTIM_CLEAR_FLAG(&handle, okFlag);
+        reg = value;
+        while (!__HAL_LPTIM_GET_FLAG(&handle, okFlag))
+            ;
     }
 }
 
@@ -131,14 +157,13 @@ namespace hal
     void LpPwmChannelGpio::SetDuty(uint8_t dutyPercent)
     {
         assert(dutyPercent >= 0 && dutyPercent <= 100);
-        *ccr = handle.Instance->ARR * dutyPercent / 100;
+        WriteSynchronized(handle, *ccr, GetCompareOkFlag(channelIndex), handle.Instance->ARR * dutyPercent / 100);
     }
 
     void LpPwmChannelGpio::SetPulse(uint32_t pulseOn, uint32_t period)
     {
-        assert(LL_LPTIM_IsEnabled(handle.Instance));
-        *ccr = pulseOn;
-        handle.Instance->ARR = period;
+        WriteSynchronized(handle, handle.Instance->ARR, LPTIM_FLAG_ARROK, period);
+        WriteSynchronized(handle, *ccr, GetCompareOkFlag(channelIndex), pulseOn);
     }
 
     void LpPwmChannelGpio::Start()
