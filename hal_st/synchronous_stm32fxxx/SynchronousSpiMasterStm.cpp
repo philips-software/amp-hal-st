@@ -115,6 +115,7 @@ namespace hal
             }
 
             receiving &= !receiveData.empty();
+            receivePending = false;
 
             if (dummyToReceive == 0 && !receiving)
 #ifdef SPI_CR2_RXNEIE
@@ -124,10 +125,11 @@ namespace hal
 #endif
         }
 
+        // Transmit only after the previous byte is received, so that the receiver does not overrun when this loop is slow
 #ifdef SPI_SR_TXE
-        if ((status & SPI_SR_TXE) != 0)
+        if ((status & SPI_SR_TXE) != 0 && !receivePending)
 #else
-        if ((status & SPI_SR_TXP) != 0)
+        if ((status & SPI_SR_TXP) != 0 && !receivePending)
 #endif
         {
             if (dummyToSend != 0)
@@ -138,6 +140,7 @@ namespace hal
                 reinterpret_cast<volatile uint8_t&>(peripheralSpi[spiInstance]->TXDR) = 0;
 #endif
                 --dummyToSend;
+                receivePending = true;
             }
             else if (sending)
             {
@@ -148,6 +151,7 @@ namespace hal
                 peripheralSpi[spiInstance]->CR1 |= SPI_CR1_CSTART;
 #endif
                 sendData.pop_front();
+                receivePending = true;
             }
 
             sending &= !sendData.empty();
