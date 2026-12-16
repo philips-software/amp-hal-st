@@ -11,6 +11,70 @@ permissions:
   contents: read
 
 jobs:
+  # A pin to a commit of an unmerged upstream pull request builds fine, but must not be merged: the upstream
+  # change is not accepted yet and the commit can no longer be fetched once its branch is deleted (see #946).
+  check_dependencies:
+    name: Check dependencies are merged upstream
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check pinned commits are on the upstream default branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Lists "file<TAB>line<TAB>GIT_REPOSITORY<TAB>GIT_TAG" for every GIT_TAG in a tracked CMake file.
+          # shellcheck disable=SC2016 # The $ signs belong to the awk program
+          pins=$(git ls-files -z -- '*CMakeLists.txt' '*.cmake' | xargs -0 awk '
+            FNR == 1 { repository = "<none>" }
+            { sub(/#.*/, "") }
+            tolower($0) ~ /(fetchcontent_declare|externalproject_add)[ \t]*\(/ { repository = "<none>" }
+            {
+              for (i = 1; i <= NF; i++) {
+                value = (i < NF) ? $(i + 1) : ""
+                gsub(/["()]/, "", value)
+                if (value == "") value = "<none>"
+                if ($i == "GIT_REPOSITORY") repository = value
+                else if ($i == "GIT_TAG") print FILENAME "\t" FNR "\t" repository "\t" value
+              }
+            }')
+          if [[ -z "$pins" ]]; then
+            echo "::error::Found no GIT_TAG in any CMake file; this check needs to be updated."
+            exit 1
+          fi
+
+          failed=0
+          fail() {
+            echo "::error file=$file,line=$line,title=Dependency not merged upstream::$1"
+            failed=1
+          }
+          while IFS=$'\t' read -r file line repository ref; do
+            if [[ ! "$repository" =~ ^(https://|git@)github\.com[/:]([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$ ]]; then
+              fail "Cannot verify GIT_TAG $ref: GIT_REPOSITORY $repository is not a GitHub repository."
+              continue
+            fi
+            slug="${BASH_REMATCH[2]%.git}"
+            if [[ ! "$ref" =~ ^[A-Za-z0-9._/-]+$ || "$ref" == *..* ]]; then
+              fail "Cannot verify GIT_TAG $ref of $slug: it is not a literal commit, tag or branch."
+              continue
+            fi
+            if ! repo=$(gh api "repos/$slug" --jq '[.default_branch, .source.full_name // ""] | @tsv'); then
+              fail "Cannot query $slug; see the job log."
+              continue
+            fi
+            IFS=$'\t' read -r branch fork_of <<< "$repo"
+            if [[ -n "$fork_of" ]]; then
+              fail "GIT_REPOSITORY $slug is a fork; pin a commit of $fork_of instead."
+            elif ! status=$(gh api "repos/$slug/compare/${branch}...${ref}" --jq .status); then
+              fail "Cannot compare GIT_TAG $ref with $branch of $slug; see the job log."
+            elif [[ "$status" == "identical" || "$status" == "behind" ]]; then
+              echo "$file:$line: $slug $ref is on $branch."
+            else
+              fail "$slug is pinned to $ref, which is not on its default branch $branch ($status). Merge the upstream change first and pin a commit that is on $branch."
+            fi
+          done <<< "$pins"
+          exit "$failed"
   host_build_test_ubuntu:
     name: Host Build & Test (ubuntu-latest)
     runs-on: ubuntu-latest
