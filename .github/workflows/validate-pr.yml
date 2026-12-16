@@ -97,11 +97,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Lists "file<TAB>line<TAB>GIT_REPOSITORY<TAB>GIT_TAG" for every GIT_TAG in a tracked CMake file.
+          # Only unquoted, unescaped dependency declarations are supported; reject other syntax.
           # shellcheck disable=SC2016 # The $ signs belong to the awk program
-          pins=$(git ls-files -z -- '*CMakeLists.txt' '*.cmake' | xargs -0 awk '
-            FNR == 1 { repository = "<none>" }
+          if ! pins=$(git ls-files -z -- '*CMakeLists.txt' '*.cmake' | xargs -0 awk '
+            FNR == 1 { repository = "<none>"; declaration = 0; depth = 0 }
             { sub(/#.*/, "") }
-            tolower($0) ~ /(fetchcontent_declare|externalproject_add)[ \t]*\(/ { repository = "<none>" }
+            tolower($0) ~ /(fetchcontent_declare|externalproject_add)[ \t]*(\(|$)/ {
+              repository = "<none>"
+              declaration = 1
+              depth = 0
+            }
+            declaration {
+              if ($0 ~ /["\\\[\]]/) {
+                print "::error file=" FILENAME ",line=" FNR "::Cannot verify dependency declaration: use unquoted, unescaped literal arguments; quoted and bracket arguments are unsupported." > "/dev/stderr"
+                exit 1
+              }
+              text = $0
+              depth += gsub(/\(/, "", text)
+              depth -= gsub(/\)/, "", text)
+              if ($0 ~ /\)/ && depth == 0) declaration = 0
+            }
             {
               for (i = 1; i <= NF; i++) {
                 value = (i < NF) ? $(i + 1) : ""
@@ -110,7 +125,10 @@ jobs:
                 if ($i == "GIT_REPOSITORY") repository = value
                 else if ($i == "GIT_TAG") print FILENAME "\t" FNR "\t" repository "\t" value
               }
-            }')
+            }'); then
+            echo "::error::Cannot extract all dependency pins; refusing to check only a subset."
+            exit 1
+          fi
           if [[ -z "$pins" ]]; then
             echo "::error::Found no GIT_TAG in any CMake file; this check needs to be updated."
             exit 1
