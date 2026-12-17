@@ -13,8 +13,7 @@
 namespace hal
 {
     class GapSt
-        : public services::AttMtuExchangeImpl
-        , public services::GapBonding
+        : public services::GapBonding
         , public services::GapPairing
         , protected services::StateGuard
         , private HciEventSink
@@ -102,7 +101,6 @@ namespace hal
         virtual void HandleGapProcedureCompleteEvent(const aci_gap_proc_complete_event_rp0& event) {};
         virtual void HandleGattCompleteEvent(const aci_gatt_proc_complete_event_rp0& event) {};
         virtual void HandleL2capConnectionUpdateRequestEvent(const aci_l2cap_connection_update_req_event_rp0& event) {};
-        virtual void HandleMtuExchangeResponseEvent(const aci_att_exchange_mtu_resp_event_rp0& event);
 
         [[nodiscard]] virtual SecureConnection SecurityLevelToSecureConnection(services::GapPairing::SecurityLevel level) const;
         [[nodiscard]] virtual uint8_t SecurityLevelToMITM(services::GapPairing::SecurityLevel level) const;

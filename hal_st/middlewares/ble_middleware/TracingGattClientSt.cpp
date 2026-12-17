@@ -89,6 +89,13 @@ namespace hal
         GattClientSt::HandleGattCompleteResponse(event);
     }
 
+    void TracingGattClientSt::HandleAttExchangeMtuResponse(const aci_att_exchange_mtu_resp_event_rp0& event)
+    {
+        tracer.Trace() << "TracingGattClientSt::MTU exchange response, handle: 0x" << infra::hex << event.Connection_Handle << ", Server RX MTU: " << infra::dec << event.Server_RX_MTU;
+
+        GattClientSt::HandleAttExchangeMtuResponse(event);
+    }
+
     void TracingGattClientSt::HandleServiceDiscovered(infra::DataInputStream& stream, bool isUuid16)
     {
         infra::ByteInputStream tracingStream(stream.PeekContiguousRange(0), infra::softFail);

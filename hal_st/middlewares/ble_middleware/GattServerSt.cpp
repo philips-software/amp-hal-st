@@ -90,19 +90,52 @@ namespace hal
 
     void GattServerSt::HciEvent(hci_event_pckt& event)
     {
-        if (event.evt == HCI_VENDOR_SPECIFIC_DEBUG_EVT_CODE)
+        assert(event.data != nullptr);
+
+        switch (event.evt)
         {
-            assert(event.data != nullptr);
-
-            auto& coreEvent = *reinterpret_cast<evt_blecore_aci*>(event.data);
-            if (coreEvent.ecode == ACI_GATT_ATTRIBUTE_MODIFIED_VSEVT_CODE)
-            {
-                assert(coreEvent.data != nullptr);
-
-                auto& attributeModifiedEvent = *reinterpret_cast<aci_gatt_attribute_modified_event_rp0*>(coreEvent.data);
-                HandleGattAttributeModified(attributeModifiedEvent);
-            }
+            case HCI_DISCONNECTION_COMPLETE_EVT_CODE:
+                HandleHciDisconnectEvent(*reinterpret_cast<const hci_disconnection_complete_event_rp0*>(event.data));
+                break;
+            case HCI_VENDOR_SPECIFIC_DEBUG_EVT_CODE:
+                HandleHciVendorSpecificDebugEvent(*reinterpret_cast<evt_blecore_aci*>(event.data));
+                break;
+            default:
+                break;
         }
+    }
+
+    void GattServerSt::HandleHciVendorSpecificDebugEvent(evt_blecore_aci& event)
+    {
+        assert(event.data != nullptr);
+
+        switch (event.ecode)
+        {
+            case ACI_GATT_ATTRIBUTE_MODIFIED_VSEVT_CODE:
+                HandleGattAttributeModified(*reinterpret_cast<aci_gatt_attribute_modified_event_rp0*>(event.data));
+                break;
+            case ACI_ATT_EXCHANGE_MTU_RESP_VSEVT_CODE:
+                HandleAttExchangeMtuResponse(*reinterpret_cast<const aci_att_exchange_mtu_resp_event_rp0*>(event.data));
+                break;
+            default:
+                break;
+        }
+    }
+
+    void GattServerSt::HandleHciDisconnectEvent(const hci_disconnection_complete_event_rp0& event)
+    {
+        if (event.Status == BLE_STATUS_SUCCESS)
+            SetAttMtu(defaultAttMtuSize);
+    }
+
+    void GattServerSt::HandleAttExchangeMtuResponse(const aci_att_exchange_mtu_resp_event_rp0& event)
+    {
+        SetAttMtu(event.Server_RX_MTU);
+
+        services::AttMtuExchange::NotifyObservers([](auto& observer)
+            {
+                observer.ExchangedAttMtuSize();
+            });
     }
 
     void GattServerSt::AddCharacteristic(services::GattServerCharacteristic& characteristic)

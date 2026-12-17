@@ -227,15 +227,6 @@ namespace hal
         GapCentralSt::HandleL2capConnectionUpdateRequestEvent(event);
     }
 
-    void TracingGapCentralSt::HandleMtuExchangeResponseEvent(const aci_att_exchange_mtu_resp_event_rp0& event)
-    {
-        tracer.Trace() << "TracingGapCentralSt::HandleMtuExchangeResponseEvent";
-        tracer.Trace() << "\tConnection handle   : 0x" << infra::hex << event.Connection_Handle;
-        tracer.Trace() << "\tServer TX MTU       : " << event.Server_RX_MTU;
-
-        GapCentralSt::HandleMtuExchangeResponseEvent(event);
-    }
-
     void TracingGapCentralSt::HandlePairingCompleteEvent(const aci_gap_pairing_complete_event_rp0& event)
     {
         tracer.Trace() << "TracingGapCentralSt::HandlePairingCompleteEvent";
