@@ -46,7 +46,6 @@ namespace hal
         void HandleHciLeEnhancedConnectionCompleteEvent(const hci_le_enhanced_connection_complete_event_rp0& event) override;
         void HandleGapProcedureCompleteEvent(const aci_gap_proc_complete_event_rp0& event) override;
         void HandleL2capConnectionUpdateRequestEvent(const aci_l2cap_connection_update_req_event_rp0& event) override;
-        void HandleMtuExchangeResponseEvent(const aci_att_exchange_mtu_resp_event_rp0& event) override;
         void HandlePairingCompleteEvent(const aci_gap_pairing_complete_event_rp0& event) override;
 
     private:

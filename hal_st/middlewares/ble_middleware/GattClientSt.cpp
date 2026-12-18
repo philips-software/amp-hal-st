@@ -157,6 +157,9 @@ namespace hal
             case ACI_ATT_READ_RESP_VSEVT_CODE:
                 HandleAttReadResponse(*reinterpret_cast<const aci_att_read_resp_event_rp0*>(event.data));
                 break;
+            case ACI_ATT_EXCHANGE_MTU_RESP_VSEVT_CODE:
+                HandleAttExchangeMtuResponse(*reinterpret_cast<const aci_att_exchange_mtu_resp_event_rp0*>(event.data));
+                break;
             default:
                 break;
         }
@@ -220,7 +223,10 @@ namespace hal
         really_assert(event.Connection_Handle == connectionHandle);
 
         if (event.Status == BLE_STATUS_SUCCESS)
+        {
             connectionHandle = GattClientSt::invalidConnection;
+            SetAttMtu(defaultAttMtuSize);
+        }
     }
 
     void GattClientSt::HandleAttReadResponse(const aci_att_read_resp_event_rp0& event)
