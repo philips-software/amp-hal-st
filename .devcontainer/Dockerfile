@@ -1,3 +1,3 @@
-FROM ghcr.io/philips-software/amp-devcontainer-embedded-cpp:9.2.0@sha256:c24ef4b753b5241dc4d98eddf92fbb2bb211772f599d77caec21e58b427eabc4
+FROM ghcr.io/philips-software/amp-devcontainer-embedded-cpp:9.2.1@sha256:be0df2f969e1dd86d735fbfcfd2e94bc34338ae2600855ece97d390dca73f9da
 
 HEALTHCHECK NONE
